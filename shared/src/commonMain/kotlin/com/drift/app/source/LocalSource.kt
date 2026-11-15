@@ -233,7 +233,7 @@ class LocalSource(
 
     override suspend fun createPlaylist(name: String, songIds: List<String>): Playlist {
         ensureScanned()
-        val p = LocalPlaylist("${LOCAL_PREFIX}pl:${nowMs()}", name, songIds)
+        val p = LocalPlaylist("${LOCAL_PREFIX}pl:${nowMs()}-${playlistStore.size}", name, songIds)
         playlistStore += p; savePlaylists()
         return p.toModel(true)
     }

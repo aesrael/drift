@@ -5,6 +5,7 @@ import com.drift.app.data.nowMs
 import com.drift.app.source.SourceRouter
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Standard scrobbling rules:
@@ -23,6 +24,7 @@ class Scrobbler(
     private var startedAt = 0L
     private var submitted = false
     private val pending = ArrayDeque<Triple<String, Long, Boolean>>()
+    private val lock = kotlinx.coroutines.sync.Mutex()
 
     fun start() {
         scope.launch {
@@ -48,7 +50,7 @@ class Scrobbler(
     private fun send(id: String, time: Long, submission: Boolean) {
         if (!prefs.scrobble.value) return
         scope.launch(Dispatchers.Default) {
-            try {
+            lock.withLock { try {
                 router.scrobble(id, time, submission)
                 while (pending.isNotEmpty()) {
                     val (pid, pt, ps) = pending.first()
@@ -59,7 +61,7 @@ class Scrobbler(
                 throw e
             } catch (e: Exception) {
                 if (submission) { pending.addLast(Triple(id, time, true)); while (pending.size > 50) pending.removeFirst() }
-            }
+            } }
         }
     }
 }

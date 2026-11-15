@@ -69,7 +69,9 @@ fun computePalette(px: IntArray): ImagePalette? {
     return ImagePalette(dominant, vibrant, muted, darkVibrant, avg)
 }
 
-private val paletteCache = HashMap<String, ImagePalette?>()
+private val paletteCache = object : LinkedHashMap<String, ImagePalette?>(64, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImagePalette?>) = size > 200
+}
 
 @Composable
 fun rememberPalette(url: String?): ImagePalette? {

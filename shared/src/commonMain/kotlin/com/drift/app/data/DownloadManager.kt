@@ -56,6 +56,12 @@ class DownloadManager(
     private val _errors = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val errors: SharedFlow<String> = _errors.asSharedFlow()
 
+    private val cancelled = MutableStateFlow(emptySet<String>()) // ids removed while queued or downloading (thread-safe)
+    private fun consumeCancelled(id: String): Boolean {
+        var hit = false
+        cancelled.update { hit = id in it; it - id }
+        return hit
+    }
     private val queue = Channel<Pair<Song, Boolean>>(Channel.UNLIMITED)
 
     init {
@@ -83,6 +89,10 @@ class DownloadManager(
 
     /** Remove a download; with [onlyAuto] a manually requested download is left alone. */
     fun remove(songId: String, onlyAuto: Boolean = false) {
+        if (!onlyAuto && _active.value.containsKey(songId)) { // cancel a queued/in-flight download too
+            cancelled.update { it + songId }
+            _active.update { it - songId }
+        }
         val e = _entries.value[songId] ?: return
         if (onlyAuto && !e.auto) return
         runCatching { fs.delete(dir / e.file) }
@@ -97,6 +107,7 @@ class DownloadManager(
     }
 
     private suspend fun process(song: Song, auto: Boolean) {
+        if (consumeCancelled(song.id)) return
         val name = song.id.encodeUtf8().md5().hex() + "." + (song.suffix?.filter { it.isLetterOrDigit() }?.take(5)?.ifBlank { null } ?: "audio")
         val tmp = dir / "$name.part"
         val target = dir / name
@@ -114,7 +125,7 @@ class DownloadManager(
                     while (true) {
                         val n = ch.readAvailable(buf, 0, buf.size)
                         if (n < 0) break
-                        if (n == 0) continue
+                        if (n == 0) { kotlinx.coroutines.yield(); continue }
                         sink.write(buf, 0, n)
                         done += n
                         if (done - lastReport > 256 * 1024) {
@@ -123,6 +134,7 @@ class DownloadManager(
                         }
                     }
                 }
+                if (consumeCancelled(song.id)) { runCatching { fs.delete(tmp) }; return@execute }
                 if (done < 1024) error("Empty download")
                 fs.atomicMove(tmp, target)
                 _entries.update { it + (song.id to DownloadEntry(song, name, done, auto, nowMs())) }

@@ -40,7 +40,7 @@ class SubsonicSource(
     override suspend fun album(id: String): AlbumDetail {
         val a = client.call("getAlbum", listOf("id" to id)).obj("album") ?: error("Album not found")
         val songs = a["song"].items().mapNotNull { it.toSong() }
-        return AlbumDetail(a.toAlbum()!!, songs)
+        return AlbumDetail(a.toAlbum() ?: error("Album not found"), songs)
     }
 
     override suspend fun artists(): List<Artist> =
@@ -49,7 +49,7 @@ class SubsonicSource(
 
     override suspend fun artist(id: String): ArtistDetail {
         val a = client.call("getArtist", listOf("id" to id)).obj("artist") ?: error("Artist not found")
-        return ArtistDetail(a.toArtist()!!, a["album"].items().mapNotNull { it.toAlbum() })
+        return ArtistDetail(a.toArtist() ?: error("Artist not found"), a["album"].items().mapNotNull { it.toAlbum() })
     }
 
     override suspend fun song(id: String): Song =
@@ -110,7 +110,7 @@ class SubsonicSource(
     override suspend fun createPlaylist(name: String, songIds: List<String>): Playlist {
         val r = client.call("createPlaylist", listOf("name" to name) + songIds.map { "songId" to it })
         // Subsonic < 1.14 returns an empty body; resolve by name.
-        return r.obj("playlist")?.toPlaylist() ?: playlists().last { it.name == name }
+        return r.obj("playlist")?.toPlaylist() ?: playlists().lastOrNull { it.name == name } ?: error("Playlist created but not found")
     }
 
     override suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {

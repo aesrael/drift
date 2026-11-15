@@ -72,7 +72,7 @@ fun HomeScreen() {
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
         refreshing = true
         g.cache.invalidate("home:")
-        scope.launch { g.refreshLibraryState(); refreshing = false }
+        scope.launch { g.refreshLibraryState(force = true); refreshing = false }
     }, modifier = Modifier.fillMaxSize().background(c.background)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val artSize = maxWidth - Spacing.lg * 2

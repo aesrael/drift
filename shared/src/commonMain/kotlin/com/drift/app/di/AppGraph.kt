@@ -49,9 +49,9 @@ object AppGraph {
         scope.launch { refreshLibraryState() }
     }
 
-    /** Re-scan device music (if enabled) and refresh favourites. Safe to call repeatedly. */
-    suspend fun refreshLibraryState() {
-        if (router.localActive && local.hasPermission()) runCatching { local.ensureScanned() }
+    /** Re-scan device music (if enabled) and refresh favourites. Safe to call repeatedly; pass force to re-read MediaStore now. */
+    suspend fun refreshLibraryState(force: Boolean = false) {
+        if (router.localActive && local.hasPermission()) runCatching { local.ensureScanned(force) }
         if (router.remoteActive || router.localActive) actions.refreshStarred()
     }
 

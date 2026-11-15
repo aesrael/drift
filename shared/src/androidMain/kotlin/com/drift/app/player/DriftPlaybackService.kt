@@ -42,7 +42,7 @@ private const val SEP = '\u001f'
 class DriftPlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val browseCache = HashMap<String, List<Song>>()
+    private val browseCache = java.util.concurrent.ConcurrentHashMap<String, List<Song>>()
 
     override fun onCreate() {
         super.onCreate()
@@ -116,7 +116,7 @@ class DriftPlaybackService : MediaLibraryService() {
                 folder("list:downloads", "Downloads", MediaMetadata.MEDIA_TYPE_PLAYLIST),
             )
             parentId.startsWith("albums:") -> {
-                val type = com.drift.app.model.AlbumListType.entries.first { it.api == parentId.removePrefix("albums:") }
+                val type = com.drift.app.model.AlbumListType.entries.firstOrNull { it.api == parentId.removePrefix("albums:") } ?: return emptyList()
                 g.router.albumList(type, 30).map { folder("album:${it.id}", it.name, MediaMetadata.MEDIA_TYPE_ALBUM, it.coverArt?.let { c -> g.router.coverArtUrl(c, 300) }) }
             }
             parentId == "playlists" -> g.router.playlists().map { folder("playlist:${it.id}", it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST, it.coverArt?.let { c -> g.router.coverArtUrl(c, 300) }) }

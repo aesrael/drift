@@ -34,7 +34,7 @@ import com.drift.app.ui.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** screens/SearchScreen.tsx — kept as written: ≥5 characters, 2 s debounce (see notes for a suggested tweak). */
+/** screens/SearchScreen.tsx — 2+ characters, 350 ms debounce. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen() {
@@ -52,8 +52,8 @@ fun SearchScreen() {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     LaunchedEffect(q) {
-        if (q.length < 5) { result = SearchResults(); error = null; loading = false; return@LaunchedEffect }
-        delay(2000)
+        if (q.length < 2) { result = SearchResults(); error = null; loading = false; return@LaunchedEffect }
+        delay(350)
         loading = true; error = null
         try { result = g.router.search(q) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { error = "Search failed. Please try again." }
         loading = false
@@ -76,10 +76,10 @@ fun SearchScreen() {
         when {
             loading -> Loader(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md))
             error != null -> Text(error!!, color = c.error, fontSize = Fonts.md, modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md))
-            q.isNotEmpty() && q.length < 5 -> Text("Type at least 5 characters to search.", color = c.textSecondary, fontSize = Fonts.md, modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md))
-            q.length >= 5 && !hasResults -> Text("No results for \"$q\".", color = c.textSecondary, fontSize = Fonts.md, modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md))
+            q.isNotEmpty() && q.length < 2 -> Text("Type at least 2 characters to search.", color = c.textSecondary, fontSize = Fonts.md, modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md))
+            q.length >= 2 && !hasResults -> Text("No results for \"$q\".", color = c.textSecondary, fontSize = Fonts.md, modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md))
             hasResults -> PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
-                if (q.length >= 5) { refreshing = true; scope.launch { runCatching { g.router.search(q) }.onSuccess { result = it; error = null }; refreshing = false } }
+                if (q.length >= 2) { refreshing = true; scope.launch { runCatching { g.router.search(q) }.onSuccess { result = it; error = null }; refreshing = false } }
             }) {
                 LazyColumn(contentPadding = PaddingValues(bottom = 150.dp)) {
                     item {

@@ -66,7 +66,8 @@ class AndroidPlaybackEngine(private val app: Application, private val scope: Cor
 
         scope.launch {
             while (true) {
-                delay(500)
+                val c = controller
+                delay(if (c?.isPlaying == true) 500 else 1500)
                 controller?.let { if (it.mediaItemCount > 0) updatePosition(it) }
             }
         }

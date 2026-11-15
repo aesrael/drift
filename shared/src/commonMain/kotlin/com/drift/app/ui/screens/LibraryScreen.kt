@@ -155,7 +155,7 @@ fun LibraryScreen() {
         }
 
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
-            refreshing = true; g.cache.invalidate(); scope.launch { delay(400); refreshing = false }
+            refreshing = true; g.cache.invalidate(); scope.launch { g.refreshLibraryState(force = true); refreshing = false }
         }, modifier = Modifier.weight(1f)) {
             when (tab) {
                 "Playlists" -> Column(Modifier.fillMaxSize()) {
